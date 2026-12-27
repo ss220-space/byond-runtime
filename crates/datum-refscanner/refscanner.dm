@@ -16,6 +16,11 @@
 /proc/refscanner_init()
 	return call_ext(REFSCANNER_DLL, "refscanner_init")()
 
+// Readies refscanner_scan_now() without hooking BYOND: for a live server that
+// never arms. Call refscanner_init() instead, or later, to use refscanner_arm().
+/proc/refscanner_init_scan_only()
+	return call_ext(REFSCANNER_DLL, "refscanner_init_scan_only")()
+
 /proc/refscanner_arm()
 	return call_ext(REFSCANNER_DLL, "refscanner_arm")()
 

@@ -287,6 +287,11 @@ carries, which a `list_owner` row has nowhere to put.
 The hook is intentionally one-shot gated. `refscanner_init` installs the hook,
 but normal `erase_ref` calls pass through with only an atomic flag check.
 
+`refscanner_init_scan_only` gets `refscanner_scan_now` ready and installs no
+hook, so BYOND's code is left as it is. Use it where nothing arms, such as a
+live server. An arm set after it waits: nothing is scanned until
+`refscanner_init` is called too, and then the next `erase_ref` takes it.
+
 Call `refscanner_arm` immediately before the delete you want to inspect. The
 next `erase_ref` call consumes the arm flag and performs the full scan. Calling
 `refscanner_clear` also disarms the scanner.
@@ -434,6 +439,10 @@ proc on `shell()` so it lands in the client-wait table. `refscanner_scan_now`
 is checked on a mob held only by an item in its own contents. The ignore rules
 are checked with `scan_now` on a datum held by two vars and a global, and on a
 sleeping proc holding the victim as an argument and in a list.
+`refscanner_init_scan_only` is checked first, before `refscanner_init`: a live
+scan works and an armed delete is not scanned. Run the script a second time with
+`REFSCANNER_SKIP_SCAN_ONLY=1` in the environment to check `refscanner_init` as
+the only start.
 
 `cache_key`, `wait_value` and `wait_owner` are covered by the fake-heap unit
 tests only.

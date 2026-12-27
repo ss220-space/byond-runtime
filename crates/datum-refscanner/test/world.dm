@@ -1,6 +1,12 @@
 /world/New()
 	. = ..()
 
+	refscanner_test_reset()
+	// Before refscanner_init, which installs the hook for good. Left out in a
+	// second run, which checks refscanner_init without the scan-only start.
+	if(!world.GetConfig("env", "REFSCANNER_SKIP_SCAN_ONLY"))
+		refscanner_run_scan_only_tests()
+
 	var/err = refscanner_init()
 	if(err)
 		world.log << "refscanner_init failed: [err]"

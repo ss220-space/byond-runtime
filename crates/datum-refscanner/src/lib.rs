@@ -54,6 +54,24 @@ pub extern "C" fn refscanner_init(_argc: c_int, _argv: *const *const c_char) -> 
 	byond_return(err)
 }
 
+// call_ext("datum_refscanner.dll", "refscanner_init_scan_only")()
+// Readies refscanner_scan_now without the erase_ref hook, so BYOND's code stays
+// as it is. An arm then does nothing until refscanner_init installs the hook.
+// Returns empty string on success, error message on failure.
+#[unsafe(no_mangle)]
+pub extern "C" fn refscanner_init_scan_only(
+	_argc: c_int,
+	_argv: *const *const c_char,
+) -> *const c_char {
+	let err: Option<String> = hook::resolve_addresses().err();
+	if let Some(err) = &err {
+		debug_line!("scan-only init failed: {err}");
+	} else {
+		debug_line!("scan-only init ok");
+	}
+	byond_return(err)
+}
+
 // call_ext("datum_refscanner.dll", "refscanner_arm")()
 // Arms one expensive scan. The hook disarms itself as soon as the next erasure
 // runs.
@@ -79,7 +97,9 @@ pub extern "C" fn refscanner_scan_now(argc: c_int, argv: *const *const c_char) -
 		return byond_return(Some(format!("{text:?} is not a \\ref")));
 	};
 	if !symbols::is_resolved() {
-		return byond_return(Some("refscanner_init has not succeeded".to_string()));
+		return byond_return(Some(
+			"neither refscanner_init nor refscanner_init_scan_only has succeeded".to_string(),
+		));
 	}
 	unsafe { hook::scan_now(tag, data) };
 	&EMPTY

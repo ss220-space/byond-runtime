@@ -344,12 +344,28 @@ extern "C" fn erasure_hook(leaked_tag: u32, leaked_data: u32, refcount: u32) -> 
 	}
 }
 
-pub(crate) fn install_hook() -> Result<(), String> {
+/// Resolves the addresses a scan reads. Changes nothing in BYOND.
+pub(crate) fn resolve_addresses() -> Result<(), String> {
 	// Name our debug lines before anything can emit one, so
 	// `refscanner_get_debug` keeps the `datum_refscanner: ` prefix it had
 	// before the buffer moved into byond_heap. Idempotent - the target is a
 	// OnceLock, first call wins.
 	logging::set_target("datum_refscanner");
+	// Resolve every byondcore/libbyond address (scanned where a recipe exists,
+	// pinned-build fallback otherwise) before touching any of them.
+	//
+	// Census on purpose: the turf VarBlock table and the alist table are real
+	// reference holders, so a scan that skips them answers "nothing holds this"
+	// for a victim parked in a tile var or an alist entry. Costs four extra
+	// whole-image scans, once, at load.
+	symbols::init_with(ExtraCatalog::Census)?;
+	if !globals::byond_base_found() {
+		return Err("byondcore not found (module base address unresolved)".to_string());
+	}
+	Ok(())
+}
+
+pub(crate) fn install_hook() -> Result<(), String> {
 	// compare_exchange rather than load-then-store: BYOND calls DLL exports
 	// from one thread so the double-detour this guards against is theoretical,
 	// but it's one line to close the race instead of just knowing it's fine.
@@ -369,17 +385,7 @@ pub(crate) fn install_hook() -> Result<(), String> {
 }
 
 fn try_install_hook() -> Result<(), String> {
-	// Resolve every byondcore/libbyond address (scanned where a recipe exists,
-	// pinned-build fallback otherwise) before touching any of them.
-	//
-	// Census on purpose: the turf VarBlock table and the alist table are real
-	// reference holders, so a scan that skips them answers "nothing holds this"
-	// for a victim parked in a tile var or an alist entry. Costs four extra
-	// whole-image scans, once, at load.
-	symbols::init_with(ExtraCatalog::Census)?;
-	if !globals::byond_base_found() {
-		return Err("byondcore not found (module base address unresolved)".to_string());
-	}
+	resolve_addresses()?;
 	// erasure is this crate's sole hard requirement - it's the function we
 	// detour, so without it there is nothing to install. Resolution itself
 	// stays policy-free (a census tool hooks nothing and must not fail on
