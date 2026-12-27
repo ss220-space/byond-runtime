@@ -2,7 +2,6 @@
 
 /proc/run_tests()
 	world.log << "=== datum_refscanner tests ==="
-	refscanner_test_reset()
 
 	refscanner_run_direct_vars_tests()
 	refscanner_run_lists_tests()

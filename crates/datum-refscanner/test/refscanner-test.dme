@@ -24,6 +24,7 @@
 #include "tests\lists.dm"
 #include "tests\negative.dm"
 #include "tests\scan_now.dm"
+#include "tests\scan_only.dm"
 #include "tests\suspended.dm"
 #include "tests\text_path.dm"
 #include "tests\turfs.dm"
