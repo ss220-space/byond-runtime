@@ -30,6 +30,8 @@ pub(crate) struct SpeedupsConfig {
 	hub_socket_guard: Option<SwitchValue>,
 	turf_var_tail_insert: Option<SwitchValue>,
 	icon_frame_share: Option<SwitchValue>,
+	client_update_divisor: Option<SwitchValue>,
+	string_hash: Option<ModeValue>,
 	string_rebuild: Option<ModeValue>,
 	map_seen_sweep: Option<ModeValue>,
 	map_unchanged_check: Option<ModeValue>,
@@ -53,6 +55,7 @@ pub(crate) struct SpeedupsConfig {
 	turf_slot_hash: Option<ModeValue>,
 	appearance_hash: Option<ModeValue>,
 	client_notify: Option<ModeValue>,
+	scan_mem: Option<ModeValue>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -127,6 +130,7 @@ impl SpeedupsConfig {
 			"BYOND_SPEEDUPS_HUB_SOCKET_GUARD" => self.hub_socket_guard,
 			"BYOND_SPEEDUPS_TURF_VAR_TAIL_INSERT" => self.turf_var_tail_insert,
 			"BYOND_SPEEDUPS_ICON_FRAME_SHARE" => self.icon_frame_share,
+			"BYOND_SPEEDUPS_CLIENT_UPDATE_DIVISOR" => self.client_update_divisor,
 			_ => None,
 		};
 		value.map(|v| v.0)
@@ -134,6 +138,7 @@ impl SpeedupsConfig {
 
 	pub(crate) fn mode(&self, env_var: &str) -> Option<Mode> {
 		let value = match env_var {
+			"BYOND_SPEEDUPS_STRING_HASH" => self.string_hash,
 			"BYOND_SPEEDUPS_STRING_REBUILD" => self.string_rebuild,
 			"BYOND_SPEEDUPS_MAP_SEEN_SWEEP" => self.map_seen_sweep,
 			"BYOND_SPEEDUPS_MAP_UNCHANGED_CHECK" => self.map_unchanged_check,
@@ -157,6 +162,7 @@ impl SpeedupsConfig {
 			"BYOND_SPEEDUPS_TURF_SLOT_HASH" => self.turf_slot_hash,
 			"BYOND_SPEEDUPS_APPEARANCE_HASH" => self.appearance_hash,
 			"BYOND_SPEEDUPS_CLIENT_NOTIFY" => self.client_notify,
+			"BYOND_SPEEDUPS_SCAN_MEM" => self.scan_mem,
 			_ => None,
 		};
 		value.map(|v| v.0)
@@ -198,25 +204,36 @@ pub(crate) fn resolve_switch_on(
 	}
 }
 
-pub(crate) fn resolve_mode(
+pub(crate) fn resolve_mode_with_default(
 	var: &str,
 	env_val: Option<&str>,
 	cfg: &SpeedupsConfig,
+	default: Mode,
 ) -> Result<Mode, String> {
 	match env_val {
 		Some("on") => Ok(Mode::On),
 		Some("check") => Ok(Mode::Check),
 		Some("off") => Ok(Mode::Off),
-		Some("") | None => Ok(cfg.mode(var).unwrap_or(Mode::On)),
+		Some("") | None => Ok(cfg.mode(var).unwrap_or(default)),
 		Some(other) => Err(format!("{var} must be on, check or off, not {other:?}")),
 	}
 }
 
 #[cfg(test)]
 mod tests {
-	use super::{SpeedupsConfig, load_from_path, parse_toml, resolve_mode, resolve_switch_on};
+	use super::{
+		SpeedupsConfig, load_from_path, parse_toml, resolve_mode_with_default, resolve_switch_on,
+	};
 	use crate::code::Mode;
 	use std::path::Path;
+
+	fn resolve_mode(
+		var: &str,
+		env_val: Option<&str>,
+		cfg: &SpeedupsConfig,
+	) -> Result<Mode, String> {
+		resolve_mode_with_default(var, env_val, cfg, Mode::On)
+	}
 
 	#[test]
 	fn missing_file_uses_defaults() {
@@ -225,6 +242,10 @@ mod tests {
 		assert_eq!(
 			resolve_mode("BYOND_SPEEDUPS_PROCSHARE", None, &cfg).unwrap(),
 			Mode::On
+		);
+		assert_eq!(
+			resolve_mode_with_default("BYOND_SPEEDUPS_SCAN_MEM", None, &cfg, Mode::Off).unwrap(),
+			Mode::Off
 		);
 	}
 
@@ -239,10 +260,13 @@ mod tests {
 			hub-socket-guard = false
 			refcount-split-loads = "off"
 			integer-truth-test = true
+			client-update-divisor = "off"
 			procshare = "off"
 			map-track-index = "check"
 			turf-slot-hash = false
 			sight-cache = true
+			string-hash = "check"
+			scan-mem = "check"
 			"#,
 		)
 		.unwrap();
@@ -250,6 +274,7 @@ mod tests {
 		assert!(!resolve_switch_on("BYOND_SPEEDUPS_HUB_SOCKET_GUARD", None, &cfg).unwrap());
 		assert!(!resolve_switch_on("BYOND_SPEEDUPS_REFCOUNT_SPLIT_LOADS", None, &cfg).unwrap());
 		assert!(resolve_switch_on("BYOND_SPEEDUPS_INTEGER_TRUTH_TEST", None, &cfg).unwrap());
+		assert!(!resolve_switch_on("BYOND_SPEEDUPS_CLIENT_UPDATE_DIVISOR", None, &cfg).unwrap());
 		assert_eq!(
 			resolve_mode("BYOND_SPEEDUPS_PROCSHARE", None, &cfg).unwrap(),
 			Mode::Off
@@ -265,6 +290,14 @@ mod tests {
 		assert_eq!(
 			resolve_mode("BYOND_SPEEDUPS_SIGHT_CACHE", None, &cfg).unwrap(),
 			Mode::On
+		);
+		assert_eq!(
+			resolve_mode("BYOND_SPEEDUPS_STRING_HASH", None, &cfg).unwrap(),
+			Mode::Check
+		);
+		assert_eq!(
+			resolve_mode_with_default("BYOND_SPEEDUPS_SCAN_MEM", None, &cfg, Mode::Off).unwrap(),
+			Mode::Check
 		);
 	}
 

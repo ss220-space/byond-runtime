@@ -8,6 +8,8 @@ mod appearance_hash;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod client_notify;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
+pub(crate) mod client_update_divisor;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod hub_socket_guard;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod icon_blend;
@@ -34,9 +36,13 @@ mod proc_name_lookup;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod procshare;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod scan_mem;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod sight_cache;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod split_value_loads;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod string_hash;
 mod string_rebuild;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod text_ci;
@@ -54,6 +60,9 @@ pub fn install_all() -> Result<(), String> {
 	crate::config::load()?;
 	let ctx = InstallCtx::new();
 	let errors: Vec<String> = [
+		// before string_rebuild, which skips itself when string_hash replaces
+		// BYOND's BST in `on` mode
+		string_hash::install(&ctx),
 		string_rebuild::install(&ctx),
 		split_value_loads::install_refcount(&ctx),
 		split_value_loads::install_var_read(&ctx),
@@ -76,6 +85,8 @@ pub fn install_all() -> Result<(), String> {
 		turf_slot_hash::install(&ctx),
 		appearance_hash::install(&ctx),
 		client_notify::install(&ctx),
+		client_update_divisor::install(&ctx),
+		scan_mem::install(&ctx),
 	]
 	.into_iter()
 	.chain(map_send::install(&ctx))
@@ -104,11 +115,13 @@ pub fn on_reboot() {
 	map_send::on_reboot();
 	icon_rsc::on_reboot();
 	client_notify::on_reboot();
+	client_update_divisor::on_reboot();
 }
 
 pub fn summary() -> String {
 	#[cfg(all(target_os = "linux", target_arch = "x86"))]
 	return [
+		string_hash::summary(),
 		string_rebuild::summary(),
 		split_value_loads::summary(),
 		integer_truth_test::summary(),
@@ -130,6 +143,8 @@ pub fn summary() -> String {
 		turf_slot_hash::summary(),
 		appearance_hash::summary(),
 		client_notify::summary(),
+		client_update_divisor::summary(),
+		scan_mem::summary(),
 	]
 	.join(" ");
 	#[cfg(not(all(target_os = "linux", target_arch = "x86")))]

@@ -10,8 +10,8 @@ use std::{
 	sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed},
 };
 
-/// The build every exact-byte check in the code patches was read on.
-pub const CHECKED_BUILD: u32 = 1687;
+/// The builds every exact-byte check in the code patches was read on.
+pub const CHECKED_BUILDS: &[u32] = &[1687, 1694];
 
 /// The opcode of a `call rel32`.
 pub const CALL: u8 = 0xE8;
@@ -88,13 +88,13 @@ pub fn byond_module() -> Result<(Module, u32), String> {
 	Ok((module, build))
 }
 
-/// For the patches whose replacement bytes were checked on one build only.
+/// For the patches whose replacement bytes were checked on specific builds.
 pub fn require_checked_build(build: u32, patch: &str) -> Result<(), String> {
-	if build == CHECKED_BUILD {
+	if CHECKED_BUILDS.contains(&build) {
 		return Ok(());
 	}
 	Err(format!(
-		"{patch}: only checked on 516.{CHECKED_BUILD}, not 516.{build}"
+		"{patch}: only checked on 516.1687 and 516.1694, not 516.{build}"
 	))
 }
 
@@ -127,9 +127,15 @@ impl Mode {
 /// An on/check/off switch from the environment or `byond-runtime.toml`. Unset
 /// means on.
 pub fn mode(var: &str) -> Result<Mode, String> {
+	mode_default(var, Mode::On)
+}
+
+/// An on/check/off switch from the environment or `byond-runtime.toml` with an
+/// explicit default when unset.
+pub fn mode_default(var: &str, default: Mode) -> Result<Mode, String> {
 	let cfg = crate::config::load()?;
 	let env_val = std::env::var(var).ok();
-	crate::config::resolve_mode(var, env_val.as_deref(), cfg)
+	crate::config::resolve_mode_with_default(var, env_val.as_deref(), cfg, default)
 }
 
 pub fn resolve_with(
@@ -245,7 +251,7 @@ pub fn branch_sites(module: &Module, opcode: u8, target: usize) -> Vec<usize> {
 }
 
 /// [`branch_sites`], refusing unless it finds exactly the `pinned` count read
-/// on [`CHECKED_BUILD`].
+/// on the checked builds.
 pub fn pinned_branch_sites(
 	module: &Module,
 	opcode: u8,
@@ -255,10 +261,7 @@ pub fn pinned_branch_sites(
 ) -> Result<Vec<usize>, String> {
 	let sites = branch_sites(module, opcode, target);
 	if sites.len() != pinned {
-		return Err(format!(
-			"{what}: {} sites, 516.{CHECKED_BUILD} has {pinned}",
-			sites.len()
-		));
+		return Err(format!("{what}: {} sites, expected {pinned}", sites.len()));
 	}
 	Ok(sites)
 }
