@@ -81,6 +81,7 @@ FAILED=0
 FIRST_DIGEST=""
 for mode in $MODES; do
 	echo "=== Running mode: $mode ==="
+	export BYOND_SPEEDUPS_STRING_HASH="$mode"
 	export BYOND_SPEEDUPS_STRING_REBUILD="$mode"
 	if [ "$mode" = "off" ]; then
 		other_patches="off"
@@ -93,6 +94,7 @@ for mode in $MODES; do
 	export BYOND_SPEEDUPS_HUB_SOCKET_GUARD="$other_patches"
 	export BYOND_SPEEDUPS_TURF_VAR_TAIL_INSERT="$other_patches"
 	export BYOND_SPEEDUPS_ICON_FRAME_SHARE="$other_patches"
+	export BYOND_SPEEDUPS_CLIENT_UPDATE_DIVISOR="$other_patches"
 	# no client connects here, so this only shows the map patches install
 	for patch in SEEN_SWEEP UNCHANGED_CHECK TRACK_INDEX WALK_STARTS TURF_PREFETCH MESSAGE_POOL_REUSE HUD_SYNC IMAGE_VIS_SKIP; do
 		export "BYOND_SPEEDUPS_MAP_$patch=$mode"
@@ -111,6 +113,7 @@ for mode in $MODES; do
 	export BYOND_SPEEDUPS_TURF_SLOT_HASH="$mode"
 	export BYOND_SPEEDUPS_APPEARANCE_HASH="$mode"
 	export BYOND_SPEEDUPS_CLIENT_NOTIFY="$mode"
+	export BYOND_SPEEDUPS_SCAN_MEM="$mode"
 	# the world reboots once and finds this to know it is the second boot
 	rm -f speedups_reboot.txt
 	OUT="$(mktemp)"

@@ -4,8 +4,8 @@ version = 4
 
 [[package]]
 name = "auxtools"
-version = "4.1.7"
-source = "git+https://github.com/auxtools/auxtools?rev=a8a006035fc78bb1f93e9a5137b5e817d7b08238#a8a006035fc78bb1f93e9a5137b5e817d7b08238"
+version = "4.1.8-dev"
+source = "git+https://github.com/auxtools/auxtools?rev=3161d51a61ce50b00a886588e9ae3a43da3b345e#3161d51a61ce50b00a886588e9ae3a43da3b345e"
 dependencies = [
  "auxtools-impl",
  "byond-scan",
@@ -18,8 +18,8 @@ dependencies = [
 
 [[package]]
 name = "auxtools-impl"
-version = "4.1.7"
-source = "git+https://github.com/auxtools/auxtools?rev=a8a006035fc78bb1f93e9a5137b5e817d7b08238#a8a006035fc78bb1f93e9a5137b5e817d7b08238"
+version = "4.1.8-dev"
+source = "git+https://github.com/auxtools/auxtools?rev=3161d51a61ce50b00a886588e9ae3a43da3b345e#3161d51a61ce50b00a886588e9ae3a43da3b345e"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -92,6 +92,7 @@ dependencies = [
  "fearless_simd",
  "fearless_simd_macros",
  "gnu2-tls",
+ "hashbrown",
  "iced-x86",
  "libc",
  "parking_lot",
